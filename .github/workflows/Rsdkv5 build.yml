@@ -36,6 +36,7 @@ jobs:
           mkdir -p decomp/dependencies/RSDKv5/dependencies/android
           cp -r awkto-src/dependencies/RSDKv5/dependencies/android/* decomp/dependencies/RSDKv5/dependencies/android/
           cp awkto-src/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp
+          sed -i 's/-sEMULATE_FUNCTION_POINTER_CASTS=1//g; s/-sBINARYEN_EXTRA_PASSES=--pass-arg=max-func-params@32//g' decomp/dependencies/RSDKv5/platforms/Emscripten.cmake
 
       - name: Configure and Build RSDKv5 WASM
         working-directory: decomp
@@ -56,8 +57,6 @@ jobs:
           git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
           emcc -O3 -fPIC \
             -sSIDE_MODULE=1 \
-            -sEMULATE_FUNCTION_POINTER_CASTS=1 \
-            -sBINARYEN_EXTRA_PASSES=--pass-arg=max-func-params@32 \
             -sASYNCIFY=1 \
             -IGameAPI/C \
             -Imods-src/ManiaTouchControls/ManiaTouchControls \
