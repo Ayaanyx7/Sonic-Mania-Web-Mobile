@@ -104,6 +104,10 @@
     // 4. Emscripten Module setup with persistent IDBFS saves
     var Module = {
       canvas: document.getElementById('canvas'),
+      locateFile: function(path) {
+        if (path.endsWith('.wasm')) return 'RSDKv5.wasm';
+        return path;
+      },
       print: function(text) { console.log('[RSDKv5]', text); },
       printErr: function(text) { console.error('[RSDKv5 ERR]', text); },
       onRuntimeInitialized: function() {
