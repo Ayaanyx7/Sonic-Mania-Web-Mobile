@@ -39,6 +39,7 @@
     const statusEl = document.getElementById('status');
     const TOTAL_PARTS = 14; // Data.data.part0 to Data.data.part13
     const REPO_API = 'https://github.com';
+    const SAVE_FILES = ['SData.bin', 'UData.bin', 'Settings.ini', 'Achievements.bin'];
 
     // 1. Download and merge Data.data.part0..13 into a single Uint8Array
     async function loadMergedDataBytes() {
@@ -101,7 +102,7 @@
     let dataRsdkBytes = null;
     let preloadedMods = [];
 
-    // 4. Emscripten Module setup with persistent IDBFS saves
+    // 4. Emscripten Module setup
     var Module = {
       canvas: document.getElementById('canvas'),
       locateFile: function(path) {
@@ -111,49 +112,55 @@
       print: function(text) { console.log('[RSDKv5]', text); },
       printErr: function(text) { console.error('[RSDKv5 ERR]', text); },
       onRuntimeInitialized: function() {
-        statusEl.innerText = 'Mounting save storage & assets...';
+        statusEl.innerText = 'Mounting saves & assets...';
+        const fs = window.FS || Module.FS;
+        const idbfs = window.IDBFS || Module.IDBFS;
+        const callMain = window.callMain || Module.callMain;
 
-        // Mount persistent IndexedDB storage at /save
-        Module.FS.mkdir('/save');
-        Module.FS.mount(Module.IDBFS, {}, '/save');
+        try {
+          fs.mkdir('/save');
+          fs.mount(idbfs, {}, '/save');
+        } catch (e) {}
 
-        // Load existing saves from iPad Safari IndexedDB into memory
-        Module.FS.syncfs(true, function(err) {
+        fs.syncfs(true, function(err) {
           if (err) console.warn('Save sync load warning:', err);
-
           try {
-            // Symlink RSDKv5's root save/settings files to persistent /save folder
-            if (!Module.FS.analyzePath('/save/SaveData.bin').exists) {
-              Module.FS.writeFile('/save/SaveData.bin', new Uint8Array(0));
+            // Restore any existing save files from /save/ into /
+            for (const name of SAVE_FILES) {
+              if (fs.analyzePath('/save/' + name).exists) {
+                const data = fs.readFile('/save/' + name);
+                if (data.byteLength > 0) fs.writeFile('/' + name, data);
+              }
             }
-            if (!Module.FS.analyzePath('/save/Settings.ini').exists) {
-              Module.FS.writeFile('/save/Settings.ini', new Uint8Array(0));
-            }
-            Module.FS.symlink('/save/SaveData.bin', '/SaveData.bin');
-            Module.FS.symlink('/save/Settings.ini', '/Settings.ini');
 
             // Write merged Data.rsdk & mods into virtual filesystem
-            Module.FS.writeFile('/Data.rsdk', dataRsdkBytes);
+            fs.writeFile('/Data.rsdk', dataRsdkBytes);
             dataRsdkBytes = null;
 
             for (const file of preloadedMods) {
               const dir = file.path.substring(0, file.path.lastIndexOf('/'));
-              Module.FS.mkdirTree(dir);
-              Module.FS.writeFile(file.path, file.data);
+              fs.mkdirTree(dir);
+              fs.writeFile(file.path, file.data);
             }
 
-            // Auto-save to IndexedDB every 5 seconds & when hiding/closing tab
-            setInterval(() => {
-              Module.FS.syncfs(false, () => {});
-            }, 5000);
+            // Periodically back up RSDKv5's generated save files to IndexedDB
+            const saveNow = () => {
+              try {
+                for (const name of SAVE_FILES) {
+                  if (fs.analyzePath('/' + name).exists) {
+                    fs.writeFile('/save/' + name, fs.readFile('/' + name));
+                  }
+                }
+                fs.syncfs(false, () => {});
+              } catch (e) {}
+            };
+            setInterval(saveNow, 5000);
             document.addEventListener('visibilitychange', () => {
-              if (document.visibilityState === 'hidden') {
-                Module.FS.syncfs(false, () => {});
-              }
+              if (document.visibilityState === 'hidden') saveNow();
             });
 
             statusEl.style.display = 'none';
-            Module.callMain([]);
+            callMain([]);
           } catch (bootErr) {
             statusEl.innerText = 'Boot Error: ' + bootErr.message;
             console.error(bootErr);
