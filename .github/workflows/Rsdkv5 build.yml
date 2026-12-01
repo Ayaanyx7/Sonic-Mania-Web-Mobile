@@ -36,6 +36,10 @@ jobs:
           sed -i 's/add_library(ManiaTouchControls SHARED/add_library(ManiaTouchControls STATIC/' decomp/ManiaTouchControls/CMakeLists.txt
           echo "add_subdirectory(ManiaTouchControls)" >> decomp/CMakeLists.txt
           echo "target_link_libraries(RetroEngine ManiaTouchControls)" >> decomp/CMakeLists.txt
+          git clone --depth 1 https://github.com/awkto/sonicmania-mobile awkto-src
+          mkdir -p decomp/dependencies/RSDKv5/dependencies/android
+          cp -r awkto-src/dependencies/RSDKv5/dependencies/android/* decomp/dependencies/RSDKv5/dependencies/android/
+
 
       - name: Configure and Build RSDKv5 WASM
         working-directory: decomp
