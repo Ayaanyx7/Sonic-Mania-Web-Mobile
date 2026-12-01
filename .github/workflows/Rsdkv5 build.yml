@@ -36,7 +36,6 @@ jobs:
           mkdir -p decomp/dependencies/RSDKv5/dependencies/android
           cp -r awkto-src/dependencies/RSDKv5/dependencies/android/* decomp/dependencies/RSDKv5/dependencies/android/
           cp awkto-src/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp
-          sed -i 's/-sEMULATE_FUNCTION_POINTER_CASTS=1//g; s/-sBINARYEN_EXTRA_PASSES=--pass-arg=max-func-params@32//g' decomp/dependencies/RSDKv5/platforms/Emscripten.cmake
 
       - name: Configure and Build RSDKv5 WASM
         working-directory: decomp
