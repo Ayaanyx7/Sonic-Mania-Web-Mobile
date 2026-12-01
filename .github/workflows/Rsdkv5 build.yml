@@ -39,6 +39,9 @@ jobs:
           git clone --depth 1 https://github.com/awkto/sonicmania-mobile awkto-src
           mkdir -p decomp/dependencies/RSDKv5/dependencies/android
           cp -r awkto-src/dependencies/RSDKv5/dependencies/android/* decomp/dependencies/RSDKv5/dependencies/android/
+          sed -i 's/#if defined(__linux__)/#if defined(__linux__) || defined(__EMSCRIPTEN__)/g' decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp
+          sed -i 's/#elif defined(__linux__)/#elif defined(__linux__) || defined(__EMSCRIPTEN__)/g' decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp
+
 
 
       - name: Configure and Build RSDKv5 WASM
