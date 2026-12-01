@@ -53,7 +53,7 @@ jobs:
 
       - name: Build ManiaTouchControls WASM Mod
         run: |
-         git clone --recursive https://github.com GameAPI
+         git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
          emcc -O3 -sSIDE_MODULE=1 \
           -sEXPORTED_FUNCTIONS=_LinkModLogic \
           -IGameAPI/C \
