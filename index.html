@@ -38,7 +38,7 @@
   <script>
     const statusEl = document.getElementById('status');
     const TOTAL_PARTS = 14; // Data.data.part0 to Data.data.part13
-    const REPO_API = 'https://github.com';
+    const REPO_API = 'https://api.github.com/repos/Ayaanyx7/Sonic-Mania-Web-Mobile/git/trees/main?recursive=1';
     const SAVE_FILES = ['SData.bin', 'UData.bin', 'Settings.ini', 'Achievements.bin'];
 
     // 1. Download and merge Data.data.part0..13 into a single Uint8Array
@@ -104,6 +104,7 @@
 
     // 4. Emscripten Module setup
     var Module = {
+      noInitialRun: true,
       canvas: document.getElementById('canvas'),
       locateFile: function(path) {
         if (path.endsWith('.wasm')) return 'RSDKv5.wasm';
