@@ -1,2 +1,3 @@
 # Sonic-Mania-Web-Mobile
-Sonic mania web but for mobile guys!
+
+uhhhh says it on the tin
