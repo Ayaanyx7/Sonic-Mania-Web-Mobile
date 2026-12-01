@@ -63,7 +63,6 @@ jobs:
         run: |
          emcmake cmake -B build \
           -DCMAKE_BUILD_TYPE=Release \
-          -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
           -DPLATFORM=Emscripten \
           -DRETRO_SUBSYSTEM=SDL2 \
           -DGAME_STATIC=ON \
@@ -81,6 +80,6 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add RSDKv5.js RSDKv5.wasm "mods/Refined MTC/ManiaTouchControls.wasm"
+          git add RSDKv5.js RSDKv5.wasm
           git commit -m "Build RSDKv5 WebAssembly with Touch Controls" || echo "No changes to commit"
           git push
