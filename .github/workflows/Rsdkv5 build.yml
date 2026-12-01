@@ -35,7 +35,7 @@ jobs:
           mkdir -p decomp/dependencies/RSDKv5/dependencies/android
           cp -r awkto-src/dependencies/RSDKv5/dependencies/android/* decomp/dependencies/RSDKv5/dependencies/android/
           cp awkto-src/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp
-          git clone --recursive https://github.com GameAPI
+          git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
           sed -i 's/LinkModLogic/LinkTouchControlsLogic/g' mods-src/ManiaTouchControls/ManiaTouchControls/*.c
           python3 -c '
           p = "decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/ModAPI.cpp"
@@ -71,18 +71,6 @@ jobs:
           -DRETRO_USE_ORIGINAL_CODE=OFF
           
           cmake --build build --parallel $(nproc)
-
-      - name: Build ManiaTouchControls WASM Mod
-        run: |
-          git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
-          emcc -O3 -fPIC \
-            -sSIDE_MODULE=1 \
-            -sASYNCIFY=1 \
-            -IGameAPI/C \
-            -Imods-src/ManiaTouchControls/ManiaTouchControls \
-            mods-src/ManiaTouchControls/ManiaTouchControls/*.c \
-            GameAPI/C/GameAPI/*.c \
-            -o "mods/Refined MTC/ManiaTouchControls.wasm"
 
       - name: Copy compiled files to repo root
         run: |
