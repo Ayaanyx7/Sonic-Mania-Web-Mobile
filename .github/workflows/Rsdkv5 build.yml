@@ -42,6 +42,7 @@ jobs:
         run: |
          emcmake cmake -B build \
           -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
           -DPLATFORM=Emscripten \
           -DRETRO_SUBSYSTEM=SDL2 \
           -DGAME_STATIC=ON \
