@@ -40,17 +40,26 @@
     const TOTAL_PARTS = 14; // Data.data.part0 to Data.data.part13
     const REPO_API = 'https://github.com';
 
-    // 1. Download and merge Data.data.part0..13
-    async function loadMergedData() {
+    // 1. Download and merge Data.data.part0..13 into a single Uint8Array
+    async function loadMergedDataBytes() {
       const chunks = [];
+      let totalLength = 0;
       for (let i = 0; i < TOTAL_PARTS; i++) {
         statusEl.innerText = `Downloading data (${i + 1}/${TOTAL_PARTS})...`;
         const res = await fetch(`Data.data.part${i}`);
         if (!res.ok) throw new Error(`Failed to fetch Data.data.part${i}`);
-        chunks.push(await res.arrayBuffer());
+        const buf = new Uint8Array(await res.arrayBuffer());
+        chunks.push(buf);
+        totalLength += buf.byteLength;
       }
       statusEl.innerText = 'Merging assets...';
-      return new Blob(chunks, { type: 'application/octet-stream' });
+      const merged = new Uint8Array(totalLength);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return merged;
     }
 
     // 2. Automatically discover and download everything in /mods/ via GitHub API
@@ -80,26 +89,7 @@
       return modFiles;
     }
 
-    // 3. Redirect Data.js requests for "Data.data" to our merged Blob
-    function interceptDataRequests(blobUrl) {
-      const origFetch = window.fetch;
-      window.fetch = function(resource, init) {
-        if (typeof resource === 'string' && resource.endsWith('Data.data')) {
-          return origFetch(blobUrl, init);
-        }
-        return origFetch.apply(this, arguments);
-      };
-
-      const origOpen = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function(method, url) {
-        if (typeof url === 'string' && url.endsWith('Data.data')) {
-          url = blobUrl;
-        }
-        return origOpen.apply(this, arguments);
-      };
-    }
-
-    // 4. Unlock iOS Safari WebAudio on first touch
+    // 3. Unlock iOS Safari WebAudio on first touch
     function unlockAudio() {
       if (typeof SDL2 !== 'undefined' && SDL2.audioContext && SDL2.audioContext.state === 'suspended') {
         SDL2.audioContext.resume();
@@ -108,48 +98,77 @@
     window.addEventListener('touchstart', unlockAudio, { passive: true });
     window.addEventListener('mousedown', unlockAudio, { passive: true });
 
+    let dataRsdkBytes = null;
     let preloadedMods = [];
 
-    // 5. Emscripten Module setup
+    // 4. Emscripten Module setup with persistent IDBFS saves
     var Module = {
       canvas: document.getElementById('canvas'),
-      noInitialRun: true,
+      print: function(text) { console.log('[RSDKv5]', text); },
+      printErr: function(text) { console.error('[RSDKv5 ERR]', text); },
       onRuntimeInitialized: function() {
-        const waitForData = setInterval(() => {
-          if (Module.calledRun || (Module.FS && Module.FS.analyzePath('/Data.rsdk').exists)) {
-            clearInterval(waitForData);
-            if (!Module.calledRun) {
-              // Mount all downloaded mod files into Emscripten's virtual /mods/ folder
-              for (const file of preloadedMods) {
-                const dir = file.path.substring(0, file.path.lastIndexOf('/'));
-                Module.FS.mkdirTree(dir);
-                Module.FS.writeFile(file.path, file.data);
-              }
-              statusEl.style.display = 'none';
-              Module.callMain();
+        statusEl.innerText = 'Mounting save storage & assets...';
+
+        // Mount persistent IndexedDB storage at /save
+        Module.FS.mkdir('/save');
+        Module.FS.mount(Module.IDBFS, {}, '/save');
+
+        // Load existing saves from iPad Safari IndexedDB into memory
+        Module.FS.syncfs(true, function(err) {
+          if (err) console.warn('Save sync load warning:', err);
+
+          try {
+            // Symlink RSDKv5's root save/settings files to persistent /save folder
+            if (!Module.FS.analyzePath('/save/SaveData.bin').exists) {
+              Module.FS.writeFile('/save/SaveData.bin', new Uint8Array(0));
             }
+            if (!Module.FS.analyzePath('/save/Settings.ini').exists) {
+              Module.FS.writeFile('/save/Settings.ini', new Uint8Array(0));
+            }
+            Module.FS.symlink('/save/SaveData.bin', '/SaveData.bin');
+            Module.FS.symlink('/save/Settings.ini', '/Settings.ini');
+
+            // Write merged Data.rsdk & mods into virtual filesystem
+            Module.FS.writeFile('/Data.rsdk', dataRsdkBytes);
+            dataRsdkBytes = null;
+
+            for (const file of preloadedMods) {
+              const dir = file.path.substring(0, file.path.lastIndexOf('/'));
+              Module.FS.mkdirTree(dir);
+              Module.FS.writeFile(file.path, file.data);
+            }
+
+            // Auto-save to IndexedDB every 5 seconds & when hiding/closing tab
+            setInterval(() => {
+              Module.FS.syncfs(false, () => {});
+            }, 5000);
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'hidden') {
+                Module.FS.syncfs(false, () => {});
+              }
+            });
+
+            statusEl.style.display = 'none';
+            Module.callMain([]);
+          } catch (bootErr) {
+            statusEl.innerText = 'Boot Error: ' + bootErr.message;
+            console.error(bootErr);
           }
-        }, 100);
+        });
       }
     };
 
-    // 6. Boot sequence
+    // 5. Boot sequence
     (async () => {
       try {
-        const [blob, mods] = await Promise.all([loadMergedData(), fetchModFiles()]);
+        const [rsdkBytes, mods] = await Promise.all([loadMergedDataBytes(), fetchModFiles()]);
+        dataRsdkBytes = rsdkBytes;
         preloadedMods = mods;
-        const blobUrl = URL.createObjectURL(blob);
-        interceptDataRequests(blobUrl);
 
-        statusEl.innerText = 'Starting Sonic Mania...';
-        const dataScript = document.createElement('script');
-        dataScript.src = 'Data.js';
-        dataScript.onload = () => {
-          const engineScript = document.createElement('script');
-          engineScript.src = 'RSDKv5.js';
-          document.body.appendChild(engineScript);
-        };
-        document.body.appendChild(dataScript);
+        statusEl.innerText = 'Initializing WebAssembly...';
+        const engineScript = document.createElement('script');
+        engineScript.src = 'RSDKv5.js';
+        document.body.appendChild(engineScript);
       } catch (err) {
         statusEl.innerText = 'Error: ' + err.message;
         console.error(err);
