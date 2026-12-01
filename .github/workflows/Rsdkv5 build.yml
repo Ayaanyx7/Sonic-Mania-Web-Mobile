@@ -37,17 +37,14 @@ jobs:
           cp awkto-src/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp
           git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
           python3 -c '
-          import glob, pathlib
-          for f in glob.glob("mods-src/ManiaTouchControls/ManiaTouchControls/*.c"):
-              p = pathlib.Path(f)
-              p.write_text("namespace MTC {\n" + p.read_text() + "\n}\n")
+          import pathlib
           mp = pathlib.Path("decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/ModAPI.cpp")
           ms = mp.read_text()
-          decl = "namespace MTC { extern \"C\" void LinkModLogic(void **functionTable, const char *id); }\n"
-          hook = "if (active && folder == \"Refined MTC\") { info->linkModLogic.push_back((modLink)MTC::LinkModLogic); }\n    iniparser_freedict(modIni);"
+          decl = "extern \"C\" void MTC_LinkModLogic(void **functionTable, const char *id);\n"
+          hook = "if (active && folder == \"Refined MTC\") { info->linkModLogic.push_back((modLink)MTC_LinkModLogic); }\n    iniparser_freedict(modIni);"
           mp.write_text(decl + ms.replace("iniparser_freedict(modIni);", hook, 1))
           '
-          printf '\nfile(GLOB MTC_SOURCES "${CMAKE_SOURCE_DIR}/../mods-src/ManiaTouchControls/ManiaTouchControls/*.c" "${CMAKE_SOURCE_DIR}/../GameAPI/C/GameAPI/*.c")\nset_source_files_properties(${MTC_SOURCES} PROPERTIES LANGUAGE CXX)\ntarget_include_directories(RetroEngine PRIVATE "${CMAKE_SOURCE_DIR}/../GameAPI/C" "${CMAKE_SOURCE_DIR}/../mods-src/ManiaTouchControls/ManiaTouchControls")\ntarget_sources(RetroEngine PRIVATE ${MTC_SOURCES})\n' >> decomp/dependencies/RSDKv5/CMakeLists.txt
+          printf '\nfile(GLOB MTC_SOURCES "${CMAKE_SOURCE_DIR}/../mods-src/ManiaTouchControls/ManiaTouchControls/*.c" "${CMAKE_SOURCE_DIR}/../GameAPI/C/GameAPI/*.c")\nadd_library(ManiaTouchControls STATIC ${MTC_SOURCES})\ntarget_include_directories(ManiaTouchControls PRIVATE "${CMAKE_SOURCE_DIR}/../GameAPI/C" "${CMAKE_SOURCE_DIR}/../mods-src/ManiaTouchControls/ManiaTouchControls")\nadd_custom_command(TARGET ManiaTouchControls POST_BUILD COMMAND llvm-objcopy --prefix-symbols=MTC_ $<TARGET_FILE:ManiaTouchControls>)\ntarget_link_libraries(RetroEngine PRIVATE ManiaTouchControls)\n' >> decomp/dependencies/RSDKv5/CMakeLists.txt
 
 
       - name: Configure and Build RSDKv5 WASM
