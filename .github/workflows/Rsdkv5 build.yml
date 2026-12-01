@@ -44,7 +44,7 @@ jobs:
           hook = "if (active && folder == \"Refined MTC\") { info->linkModLogic.push_back((modLink)MTC_LinkModLogic); }\n    iniparser_freedict(modIni);"
           mp.write_text(decl + ms.replace("iniparser_freedict(modIni);", hook, 1))
           '
-          printf '\nfile(GLOB MTC_SOURCES "${CMAKE_SOURCE_DIR}/../mods-src/ManiaTouchControls/ManiaTouchControls/*.c" "${CMAKE_SOURCE_DIR}/../GameAPI/C/GameAPI/*.c")\nadd_library(ManiaTouchControls STATIC ${MTC_SOURCES})\ntarget_include_directories(ManiaTouchControls PRIVATE "${CMAKE_SOURCE_DIR}/../GameAPI/C" "${CMAKE_SOURCE_DIR}/../mods-src/ManiaTouchControls/ManiaTouchControls")\nadd_custom_command(TARGET ManiaTouchControls POST_BUILD COMMAND llvm-objcopy --prefix-symbols=MTC_ $<TARGET_FILE:ManiaTouchControls>)\ntarget_link_libraries(RetroEngine PRIVATE ManiaTouchControls)\n' >> decomp/dependencies/RSDKv5/CMakeLists.txt
+          printf '\nfile(GLOB MTC_SOURCES "${CMAKE_SOURCE_DIR}/../mods-src/ManiaTouchControls/ManiaTouchControls/*.c" "${CMAKE_SOURCE_DIR}/../GameAPI/C/GameAPI/*.c")\nadd_library(ManiaTouchControls STATIC ${MTC_SOURCES})\ntarget_include_directories(ManiaTouchControls "${CMAKE_SOURCE_DIR}/../GameAPI/C" "${CMAKE_SOURCE_DIR}/../mods-src/ManiaTouchControls/ManiaTouchControls")\nadd_custom_command(TARGET ManiaTouchControls POST_BUILD COMMAND llvm-objcopy --prefix-symbols=MTC_ $<TARGET_FILE:ManiaTouchControls>)\ntarget_link_libraries(RetroEngine ManiaTouchControls)\n' >> decomp/dependencies/RSDKv5/CMakeLists.txt
 
 
       - name: Configure and Build RSDKv5 WASM
