@@ -1,0 +1,59 @@
+name: Build RSDKv5 WebAssembly
+
+on:
+  workflow_dispatch: # Lets you trigger the build manually from the Actions tab
+  push:
+    paths:
+      - '.github/workflows/build-wasm.yml'
+
+permissions:
+  contents: write # Allows the workflow to commit RSDKv5.js and RSDKv5.wasm back to your repo
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout your repository
+        uses: actions/checkout@v4
+
+      - name: Clone Sonic Mania Decomp & Example Mods
+        run: |
+          git clone --recursive https://github.com/RSDKModding/Sonic-Mania-Decompilation decomp
+          git clone --recursive https://github.com/RSDKModding/RSDKv5-Example-Mods mods-src
+
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Link ManiaTouchControls into RSDKv5 build
+        run: |
+          cp -r mods-src/ManiaTouchControls decomp/ManiaTouchControls
+          echo "add_subdirectory(ManiaTouchControls)" >> decomp/CMakeLists.txt
+
+      - name: Configure and Build RSDKv5 WASM
+        working-directory: decomp
+        run: |
+          emcmake cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGAME_STATIC=ON \
+            -DRETRO_MOD_LOADER=ON \
+            -DRETRO_USE_ORIGINAL_CODE=OFF \
+            -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -sUSE_VORBIS=1 -sUSE_OGG=1 -sFULL_ES2=1 -O3" \
+            -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1 -sASYNCIFY -O3"
+          
+          cmake --build build --parallel $(nproc)
+
+      - name: Copy compiled files to repo root
+        run: |
+          find decomp/build -name "*.wasm" -exec cp {} ./RSDKv5.wasm \;
+          find decomp/build -name "*.js" ! -name "*Data*" -exec cp {} ./RSDKv5.js \;
+
+      - name: Commit and push WASM build
+        run: |
+          git config --local user.email "github-actions[bot]@://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add RSDKv5.js RSDKv5.wasm
+          git commit -m "Build RSDKv5 WebAssembly with Touch Controls" || echo "No changes to commit"
+          git push
