@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Sonic Mania">
-<link rel="apple-touch-icon" href="icon.png">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Sonic Mania Web Mobile</title>
+  <meta name="apple-mobile-web-app-title" content="Sonic Mania">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>Sonic Mania</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
@@ -25,8 +25,8 @@
     #status {
       position: absolute; top: 50%; left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 1.1rem; text-align: center; z-index: 10;
-      background: rgba(0, 0, 0, 0.75); padding: 14px 22px; border-radius: 10px;
+      font-size: 1.05rem; text-align: center; z-index: 10;
+      background: rgba(0, 0, 0, 0.8); padding: 14px 22px; border-radius: 12px;
     }
   </style>
 </head>
@@ -38,6 +38,7 @@
   <script>
     const statusEl = document.getElementById('status');
     const TOTAL_PARTS = 14; // Data.data.part0 to Data.data.part13
+    const REPO_API = 'https://github.com';
 
     // 1. Download and merge Data.data.part0..13
     async function loadMergedData() {
@@ -52,7 +53,34 @@
       return new Blob(chunks, { type: 'application/octet-stream' });
     }
 
-    // 2. Redirect Data.js requests for "Data.data" to our merged Blob
+    // 2. Automatically discover and download everything in /mods/ via GitHub API
+    async function fetchModFiles() {
+      statusEl.innerText = 'Fetching mods...';
+      const modFiles = [];
+      try {
+        const treeRes = await fetch(REPO_API);
+        if (!treeRes.ok) return modFiles;
+        const treeData = await treeRes.json();
+        const entries = (treeData.tree || []).filter(item => item.type === 'blob' && item.path.startsWith('mods/'));
+
+        for (let i = 0; i < entries.length; i++) {
+          statusEl.innerText = `Downloading mods (${i + 1}/${entries.length})...`;
+          const fileUrl = entries[i].path.split('/').map(encodeURIComponent).join('/');
+          const res = await fetch(fileUrl);
+          if (res.ok) {
+            modFiles.push({
+              path: '/' + entries[i].path,
+              data: new Uint8Array(await res.arrayBuffer())
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('Mod auto-loader skipped:', e);
+      }
+      return modFiles;
+    }
+
+    // 3. Redirect Data.js requests for "Data.data" to our merged Blob
     function interceptDataRequests(blobUrl) {
       const origFetch = window.fetch;
       window.fetch = function(resource, init) {
@@ -71,7 +99,7 @@
       };
     }
 
-    // 3. Unlock iOS Safari WebAudio on first touch
+    // 4. Unlock iOS Safari WebAudio on first touch
     function unlockAudio() {
       if (typeof SDL2 !== 'undefined' && SDL2.audioContext && SDL2.audioContext.state === 'suspended') {
         SDL2.audioContext.resume();
@@ -80,30 +108,40 @@
     window.addEventListener('touchstart', unlockAudio, { passive: true });
     window.addEventListener('mousedown', unlockAudio, { passive: true });
 
-    // 4. Emscripten Module setup (waits for Data.js before calling main)
+    let preloadedMods = [];
+
+    // 5. Emscripten Module setup
     var Module = {
       canvas: document.getElementById('canvas'),
       noInitialRun: true,
       onRuntimeInitialized: function() {
-        // Wait briefly for Data.js preloader to mount Data.rsdk, then boot engine
         const waitForData = setInterval(() => {
           if (Module.calledRun || (Module.FS && Module.FS.analyzePath('/Data.rsdk').exists)) {
             clearInterval(waitForData);
-            statusEl.style.display = 'none';
-            if (!Module.calledRun) Module.callMain();
+            if (!Module.calledRun) {
+              // Mount all downloaded mod files into Emscripten's virtual /mods/ folder
+              for (const file of preloadedMods) {
+                const dir = file.path.substring(0, file.path.lastIndexOf('/'));
+                Module.FS.mkdirTree(dir);
+                Module.FS.writeFile(file.path, file.data);
+              }
+              statusEl.style.display = 'none';
+              Module.callMain();
+            }
           }
         }, 100);
       }
     };
 
-    // 5. Boot sequence
+    // 6. Boot sequence
     (async () => {
       try {
-        const blob = await loadMergedData();
+        const [blob, mods] = await Promise.all([loadMergedData(), fetchModFiles()]);
+        preloadedMods = mods;
         const blobUrl = URL.createObjectURL(blob);
         interceptDataRequests(blobUrl);
 
-        statusEl.innerText = 'Loading engine...';
+        statusEl.innerText = 'Starting Sonic Mania...';
         const dataScript = document.createElement('script');
         dataScript.src = 'Data.js';
         dataScript.onload = () => {
