@@ -38,7 +38,7 @@
   <script>
     const statusEl = document.getElementById('status');
     const TOTAL_PARTS = 14; // Data.data.part0 to Data.data.part13
-    const REPO_API = 'https://api.github.com/repos/Ayaanyx7/Sonic-Mania-Web-Mobile/git/trees/main?recursive=1';
+    const REPO_API = 'https://github.com';
     const SAVE_FILES = ['SData.bin', 'UData.bin', 'Settings.ini', 'Achievements.bin'];
 
     // 1. Download and merge Data.data.part0..13 into a single Uint8Array
@@ -111,11 +111,11 @@
       },
       print: function(text) { console.log('[RSDKv5]', text); },
       printErr: function(text) { console.error('[RSDKv5 ERR]', text); },
-      preRun: [function() {
-        Module.addRunDependency('assets');
+      onRuntimeInitialized: function() {
         statusEl.innerText = 'Mounting saves & assets...';
         const fs = window.FS || Module.FS;
         const idbfs = window.IDBFS || Module.IDBFS;
+        const callMain = window.callMain || Module.callMain;
 
         try {
           fs.mkdir('/save');
@@ -160,13 +160,13 @@
             });
 
             statusEl.style.display = 'none';
-            Module.removeRunDependency('assets');
+            callMain([]);
           } catch (bootErr) {
             statusEl.innerText = 'Boot Error: ' + bootErr.message;
             console.error(bootErr);
           }
         });
-      } ]
+      }
     };
 
     // 5. Boot sequence
