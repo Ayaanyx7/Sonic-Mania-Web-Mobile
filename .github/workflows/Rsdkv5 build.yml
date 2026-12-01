@@ -32,6 +32,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/awkto/sonicmania-mobile/main/dependencies/RSDKv5/platforms/Emscripten.cmake -o decomp/dependencies/RSDKv5/platforms/Emscripten.cmake
           sed -i 's/_web_[^,]*//g; s/,,*/,/g; s/,$//' decomp/dependencies/RSDKv5/platforms/Emscripten.cmake
           cp -r mods-src/ManiaTouchControls decomp/ManiaTouchControls
+          git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI decomp/ManiaTouchControls/GameAPI
           sed -i 's/add_library(ManiaTouchControls SHARED/add_library(ManiaTouchControls STATIC/' decomp/ManiaTouchControls/CMakeLists.txt
           echo "add_subdirectory(ManiaTouchControls)" >> decomp/CMakeLists.txt
           echo "target_link_libraries(RetroEngine PRIVATE ManiaTouchControls)" >> decomp/CMakeLists.txt
