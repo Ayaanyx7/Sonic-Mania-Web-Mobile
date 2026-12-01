@@ -57,6 +57,7 @@ jobs:
           emcc -O3 -fPIC \
             -sSIDE_MODULE=1 \
             -sEMULATE_FUNCTION_POINTER_CASTS=1 \
+            -sBINARYEN_EXTRA_PASSES=--pass-arg=max-func-params@32 \
             -sASYNCIFY=1 \
             -IGameAPI/C \
             -Imods-src/ManiaTouchControls/ManiaTouchControls \
