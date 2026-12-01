@@ -35,7 +35,7 @@ jobs:
           git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI decomp/ManiaTouchControls/GameAPI
           sed -i 's/add_library(ManiaTouchControls SHARED/add_library(ManiaTouchControls STATIC/' decomp/ManiaTouchControls/CMakeLists.txt
           echo "add_subdirectory(ManiaTouchControls)" >> decomp/CMakeLists.txt
-          echo "target_link_libraries(RetroEngine PRIVATE ManiaTouchControls)" >> decomp/CMakeLists.txt
+          echo "target_link_libraries(RetroEngine ManiaTouchControls)" >> decomp/CMakeLists.txt
 
       - name: Configure and Build RSDKv5 WASM
         working-directory: decomp
