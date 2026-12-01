@@ -15,7 +15,7 @@ jobs:
 
       - name: Download Data.js and Data.data parts
         run: |
-          BASE_URL="https://raw.githubusercontent.com/Ayaanyx7/Sonic-Mania-InYourBowser/main"
+          BASE_URL="https://raw.githubusercontent.com/Ayaanyx7/Sonic-Mania-InYourBrowser/main"
           
           echo "Downloading Data.js..."
           curl -fL "${BASE_URL}/Data.js" -o Data.js
