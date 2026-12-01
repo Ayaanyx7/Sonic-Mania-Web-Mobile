@@ -53,14 +53,16 @@ jobs:
 
       - name: Build ManiaTouchControls WASM Mod
         run: |
-         git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
-         emcc -O3 -sSIDE_MODULE=1 \
-          -sEXPORTED_FUNCTIONS=_LinkModLogic \
-          -IGameAPI/C \
-          -Imods-src/ManiaTouchControls/ManiaTouchControls \
-          mods-src/ManiaTouchControls/ManiaTouchControls/*.c \
-          GameAPI/C/GameAPI/*.c \
-          -o "mods/Refined MTC/ManiaTouchControls.wasm"
+          git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
+          emcc -O3 -fPIC \
+            -sSIDE_MODULE=1 \
+            -sEMULATE_FUNCTION_POINTER_CASTS=1 \
+            -sASYNCIFY=1 \
+            -IGameAPI/C \
+            -Imods-src/ManiaTouchControls/ManiaTouchControls \
+            mods-src/ManiaTouchControls/ManiaTouchControls/*.c \
+            GameAPI/C/GameAPI/*.c \
+            -o "mods/Refined MTC/ManiaTouchControls.wasm"
 
       - name: Copy compiled files to repo root
         run: |
