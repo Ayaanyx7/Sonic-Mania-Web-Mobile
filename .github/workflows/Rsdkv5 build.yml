@@ -31,10 +31,7 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/awkto/sonicmania-mobile/main/dependencies/RSDKv5/platforms/Emscripten.cmake -o decomp/dependencies/RSDKv5/platforms/Emscripten.cmake
           sed -i 's/_web_[^,]*//g; s/,,*/,/g; s/,$//' decomp/dependencies/RSDKv5/platforms/Emscripten.cmake
-          cp -r mods-src/ManiaTouchControls decomp/ManiaTouchControls
-          git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI decomp/ManiaTouchControls/GameAPI
-          sed -i 's/add_library(ManiaTouchControls SHARED/add_library(ManiaTouchControls STATIC/' decomp/ManiaTouchControls/CMakeLists.txt
-          echo "add_subdirectory(ManiaTouchControls)" >> decomp/CMakeLists.txt
+          sed -i 's/-sMODULARIZE=0/-sMODULARIZE=0 -sMAIN_MODULE=2/' decomp/dependencies/RSDKv5/platforms/Emscripten.cmake
           echo "target_link_libraries(RetroEngine ManiaTouchControls)" >> decomp/CMakeLists.txt
           git clone --depth 1 https://github.com/awkto/sonicmania-mobile awkto-src
           mkdir -p decomp/dependencies/RSDKv5/dependencies/android
@@ -44,15 +41,26 @@ jobs:
       - name: Configure and Build RSDKv5 WASM
         working-directory: decomp
         run: |
-          emcmake cmake -B build \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DGAME_STATIC=ON \
-            -DRETRO_MOD_LOADER=ON \
-            -DRETRO_USE_ORIGINAL_CODE=OFF \
-            -DCMAKE_CXX_FLAGS="-sUSE_SDL=2 -sUSE_VORBIS=1 -sUSE_OGG=1 -sFULL_ES2=1 -O3" \
-            -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1 -sASYNCIFY -O3"
+         emcmake cmake -B build \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DPLATFORM=Emscripten \
+          -DRETRO_SUBSYSTEM=SDL2 \
+          -DGAME_STATIC=ON \
+          -DRETRO_MOD_LOADER=ON \
+          -DRETRO_USE_ORIGINAL_CODE=OFF
           
           cmake --build build --parallel $(nproc)
+
+      - name: Build ManiaTouchControls WASM Mod
+        run: |
+         git clone --recursive https://github.com GameAPI
+         emcc -O3 -sSIDE_MODULE=1 \
+          -sEXPORTED_FUNCTIONS=_LinkModLogic \
+          -IGameAPI/C \
+          -Imods-src/ManiaTouchControls/ManiaTouchControls \
+          mods-src/ManiaTouchControls/ManiaTouchControls/*.c \
+          GameAPI/C/GameAPI/*.c \
+          -o "mods/Refined MTC/ManiaTouchControls.wasm"
 
       - name: Copy compiled files to repo root
         run: |
@@ -63,6 +71,6 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add RSDKv5.js RSDKv5.wasm
+          git add RSDKv5.js RSDKv5.wasm "mods/Refined MTC/ManiaTouchControls.wasm"
           git commit -m "Build RSDKv5 WebAssembly with Touch Controls" || echo "No changes to commit"
           git push
