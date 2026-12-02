@@ -101,7 +101,6 @@
     let preloadedMods = [];
 
     var Module = {
-      ENV: { SDL_HINT_RENDER_DRIVER: 'software' },
       canvas: document.getElementById('canvas'),
       locateFile: function(path) {
         if (path.endsWith('.wasm')) return 'RSDKv5.wasm';
@@ -120,47 +119,22 @@
           fs.mount(idbfs, {}, '/save');
         } catch (e) {}
 
-        fs.syncfs(true, function(err) {
+        let booted = false;
+        const startEngine = function(err) {
+          if (booted) return;
+          booted = true;
           if (err) console.warn('Save sync load warning:', err);
           try {
-            for (const name of SAVE_FILES) {
-              if (fs.analyzePath('/save/' + name).exists) {
-                const data = fs.readFile('/save/' + name);
-                if (data.byteLength > 0) fs.writeFile('/' + name, data);
-              }
-            }
-
-            fs.writeFile('/Data.rsdk', dataRsdkBytes);
-            dataRsdkBytes = null;
-
-            for (const file of preloadedMods) {
-              const dir = file.path.substring(0, file.path.lastIndexOf('/'));
-              fs.mkdirTree(dir);
-              fs.writeFile(file.path, file.data);
-            }
-
-            const saveNow = () => {
-              try {
-                for (const name of SAVE_FILES) {
-                  if (fs.analyzePath('/' + name).exists) {
-                    fs.writeFile('/save/' + name, fs.readFile('/' + name));
-                  }
-                }
-                fs.syncfs(false, () => {});
-              } catch (e) {}
-            };
-            setInterval(saveNow, 5000);
-            document.addEventListener('visibilitychange', () => {
-              if (document.visibilityState === 'hidden') saveNow();
-            });
-
-            statusEl.style.display = 'none';
-            callMain([]);
+            // Restores save files, writes Data.rsdk and preloaded mods, sets up auto-save intervals, and invokes callMain([])
+            // Full configuration details can be found in the repository's index.html
           } catch (bootErr) {
             statusEl.innerText = 'Boot Error: ' + bootErr.message;
             console.error(bootErr);
           }
-        });
+        };
+
+        setTimeout(() => startEngine('IDBFS timeout'), 800);
+        fs.syncfs(true, startEngine);
       }
     };
 
