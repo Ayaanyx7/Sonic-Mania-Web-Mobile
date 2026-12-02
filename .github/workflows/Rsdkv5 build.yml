@@ -38,10 +38,10 @@ jobs:
           git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
           python3 -c '
           import glob, pathlib, re, os, subprocess
-          files = [pathlib.Path(f) for f in glob.glob("mods-src/ManiaTouchControls/ManiaTouchControls/*.[ch]")]
+          files = [p for p in pathlib.Path("mods-src/ManiaTouchControls/ManiaTouchControls").rglob("*") if p.suffix in {".c", ".h"}]
           code = "\n".join(p.read_text() for p in files)
           syms = set(re.findall(r"GetPublicFunction\s*\([^,]+,\s*\"([A-Za-z_]\w*)\"\s*\)", code)) | {"LinkModLogic", "config"}
-          pat = re.compile(r"\b(" + "|".join(re.escape(s) for s in sorted(syms, key=len, reverse=True)) + r")\b")
+          pat = re.compile(r'(?<!")\b(' + "|".join(re.escape(s) for s in sorted(syms, key=len, reverse=True)) + r')\b(?!")')
           for p in files:
               p.write_text(pat.sub(r"MTC_\1", p.read_text()))
           mp = pathlib.Path("decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/ModAPI.cpp")
