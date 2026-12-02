@@ -41,6 +41,7 @@ jobs:
           files = [pathlib.Path(f) for f in glob.glob("mods-src/ManiaTouchControls/ManiaTouchControls/*.[ch]")]
           code = "\n".join(p.read_text() for p in files)
           syms = set(re.findall(r"\b(?:void|int|bool32|uint32|int32)\s*\(\s*\*\s*([A-Za-z_]\w*)\s*\)", code))
+          syms.update(re.findall(r"\b([A-Za-z_]\w*)\s*=\s*NULL\b", code))
           syms.update(["LinkModLogic", "config"])
           pat = re.compile(r"\b(" + "|".join(re.escape(s) for s in sorted(syms, key=len, reverse=True)) + r")\b")
           for p in files:
