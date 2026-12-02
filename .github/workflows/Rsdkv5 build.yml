@@ -40,7 +40,7 @@ jobs:
           import glob, pathlib, re, os, subprocess
           files = [pathlib.Path(f) for f in glob.glob("mods-src/ManiaTouchControls/ManiaTouchControls/*.[ch]")]
           code = "\n".join(p.read_text() for p in files)
-          syms = set(re.findall(r'GetPublicFunction\s*\([^,]+,\s*"([A-Za-z_]\w*)"\s*\)', code)) | {"LinkModLogic", "config"}
+          syms = set(re.findall(r"GetPublicFunction\s*\([^,]+,\s*\"([A-Za-z_]\w*)\"\s*\)", code)) | {"LinkModLogic", "config"}
           for p in files:
               p.write_text(pat.sub(r"MTC_\1", p.read_text()))
           mp = pathlib.Path("decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/ModAPI.cpp")
