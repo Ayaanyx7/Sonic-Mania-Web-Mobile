@@ -41,8 +41,8 @@ jobs:
           files = [pathlib.Path(f) for f in glob.glob("mods-src/ManiaTouchControls/ManiaTouchControls/*.[ch]")]
           code = "\n".join(p.read_text() for p in files)
           subprocess.run(["emcc", "-c", "mods-src/ManiaTouchControls/ManiaTouchControls/dllmain.c", "-IGameAPI/C", "-Imods-src/ManiaTouchControls/ManiaTouchControls", "-o", "/tmp/mtc.o"], check=True)
-          out = subprocess.check_output([os.environ["EMSDK"] + "/upstream/bin/llvm-nm", "--defined-only", "-g", "/tmp/mtc.o"], text=True)
-          syms = {line.split()[-1] for line in out.splitlines() if len(line.split()) >= 3 and line.split()[1] in "BCDG0"} | {"LinkModLogic", "config"}
+          out = subprocess.check_output([os.environ["EMSDK"] + "/upstream/bin/llvm-nm", "--defined-only", "-g", "--format=just-symbols", "/tmp/mtc.o"], text=True)
+          syms = set(out.splitlines()) | {"LinkModLogic", "config"}
           pat = re.compile(r"\b(" + "|".join(re.escape(s) for s in sorted(syms, key=len, reverse=True)) + r")\b")
           for p in files:
               p.write_text(pat.sub(r"MTC_\1", p.read_text()))
