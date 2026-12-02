@@ -40,10 +40,7 @@ jobs:
           import glob, pathlib, re, os, subprocess
           files = [pathlib.Path(f) for f in glob.glob("mods-src/ManiaTouchControls/ManiaTouchControls/*.[ch]")]
           code = "\n".join(p.read_text() for p in files)
-          subprocess.run(["emcc", "-c", "mods-src/ManiaTouchControls/ManiaTouchControls/dllmain.c", "-IGameAPI/C", "-Imods-src/ManiaTouchControls/ManiaTouchControls", "-o", "/tmp/mtc.o"], check=True)
-          out = subprocess.check_output([os.environ["EMSDK"] + "/upstream/bin/llvm-nm", "--defined-only", "-g", "--format=just-symbols", "/tmp/mtc.o"], text=True)
-          syms = set(out.splitlines()) | {"LinkModLogic", "config"}
-          pat = re.compile(r"\b(" + "|".join(re.escape(s) for s in sorted(syms, key=len, reverse=True)) + r")\b")
+          syms = set(re.findall(r'GetPublicFunction\s*\([^,]+,\s*"([A-Za-z_]\w*)"\s*\)', code)) | {"LinkModLogic", "config"}
           for p in files:
               p.write_text(pat.sub(r"MTC_\1", p.read_text()))
           mp = pathlib.Path("decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/ModAPI.cpp")
