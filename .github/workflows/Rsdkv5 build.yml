@@ -36,6 +36,7 @@ jobs:
           cp -r awkto-src/dependencies/RSDKv5/dependencies/android/* decomp/dependencies/RSDKv5/dependencies/android/
           cp awkto-src/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp
           cp awkto-src/dependencies/RSDKv5/RSDKv5/RSDK/Graphics/SDL2/SDL2RenderDevice.* decomp/dependencies/RSDKv5/RSDKv5/RSDK/Graphics/SDL2/
+          cp awkto-src/dependencies/RSDKv5/RSDKv5/RSDK/Scene/Scene.hpp decomp/dependencies/RSDKv5/RSDKv5/RSDK/Scene/Scene.hpp
           git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
           python3 -c '
           import glob, pathlib, re, os, subprocess
