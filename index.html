@@ -103,7 +103,7 @@
     var Module = {
       preRun: [function() {
         if (typeof ENV !== 'undefined') {
-          ENV.SDL_HINT_RENDER_DRIVER = 'software';
+      ENV: { SDL_HINT_RENDER_DRIVER: 'software' },
         }
       }],
       canvas: document.getElementById('canvas'),
