@@ -37,14 +37,12 @@ jobs:
           cp awkto-src/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp decomp/dependencies/RSDKv5/RSDKv5/RSDK/Core/RetroEngine.hpp
           git clone --recursive https://github.com/RSDKModding/RSDKv5-GameAPI GameAPI
           python3 -c '
-          import glob, pathlib, re
+          import glob, pathlib, re, os, subprocess
           files = [pathlib.Path(f) for f in glob.glob("mods-src/ManiaTouchControls/ManiaTouchControls/*.[ch]")]
           code = "\n".join(p.read_text() for p in files)
-          syms = set(re.findall(r"\b(?:void|int|bool32|uint32|int32)\s*\(\s*\*\s*([A-Za-z_]\w*)\s*\)", code))
-          syms.update(re.findall(r"\b([A-Za-z_]\w*)\s*=\s*NULL\b", code))
-          syms.update(["LinkModLogic", "config"])
-          syms.update(re.findall(r"StateMachine\s*\(\s*([A-Za-z_]\w*)\s*\)", code))
-          syms.update(re.findall(r"\bObject[A-Za-z_]\w*\s*\*\s*([A-Za-z_]\w*)", code))
+          subprocess.run(["emcc", "-c", "mods-src/ManiaTouchControls/ManiaTouchControls/dllmain.c", "-IGameAPI/C", "-Imods-src/ManiaTouchControls/ManiaTouchControls", "-o", "/tmp/mtc.o"], check=True)
+          out = subprocess.check_output([os.environ["EMSDK"] + "/upstream/bin/llvm-nm", "--defined-only", "-g", "/tmp/mtc.o"], text=True)
+          syms = {line.split()[-1] for line in out.splitlines() if len(line.split()) >= 3 and line.split()[1] in "BCDG"} | {"LinkModLogic", "config"}
           pat = re.compile(r"\b(" + "|".join(re.escape(s) for s in sorted(syms, key=len, reverse=True)) + r")\b")
           for p in files:
               p.write_text(pat.sub(r"MTC_\1", p.read_text()))
