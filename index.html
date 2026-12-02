@@ -101,11 +101,7 @@
     let preloadedMods = [];
 
     var Module = {
-      preRun: [function() {
-        if (typeof ENV !== 'undefined') {
       ENV: { SDL_HINT_RENDER_DRIVER: 'software' },
-        }
-      }],
       canvas: document.getElementById('canvas'),
       locateFile: function(path) {
         if (path.endsWith('.wasm')) return 'RSDKv5.wasm';
